@@ -1,21 +1,24 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-const sections = [
-  ["env", "Weather and air in Banja Luka", 3],
-  ["news", "News", 8],
-  ["tech", "Tech reading", 3],
-  ["github", "Trending on GitHub", 30],
-] as const;
+const lists = [["news", "News", 8], ["tech", "Tech reading", 3], ["github", "Trending on GitHub", 30]] as const;
 ---
 <BaseLayout title="Dashboard" description="Weather, air quality, news and tech reading.">
   <div class="dash">
-    <h1>Dashboard</h1>
-    <div class="dash__grid">
-      {sections.map(([id, title, maxAge]) => (
-        <section data-feed={id} data-max-age={maxAge}>
+    <header class="dash__head">
+      <h1>Dashboard</h1>
+      <p>Banja Luka · {" "}<span id="today"></span></p>
+    </header>
+    <section class="hero" data-feed="env" data-max-age="3">
+      <div class="hero__body"></div>
+      <p class="age">Loading</p>
+    </section>
+    <div class="cols">
+      {lists.map(([id, title, maxAge]) => (
+        <section class="card" data-feed={id} data-max-age={maxAge}>
           <h2>{title}</h2>
-          <p class="dash__age" aria-live="polite">Loading</p>
-          <ul></ul>
+          <p class="age">Loading</p>
+          <div class="chips"></div>
+          <ol></ol>
         </section>
       ))}
     </div>
@@ -24,47 +27,113 @@ const sections = [
 
 <script>
   const base = "https://raw.githubusercontent.com/ninobanjaluka/dashboard-data/main/data";
+  const el = (tag: string, cls = "", text = "") => {
+    const n = document.createElement(tag);
+    n.className = cls;
+    n.textContent = text;
+    return n;
+  };
+  const sky = (c: number) => c === 0 ? "☀️" : c <= 2 ? "🌤️" : c === 3 ? "☁️" : c <= 48 ? "🌫️"
+    : c <= 67 ? "🌧️" : c <= 77 ? "🌨️" : c <= 82 ? "🌦️" : c <= 86 ? "🌨️" : "⛈️";
+  const bands: [number, string, string][] = [[20, "Good", "#4fbf9f"], [40, "Fair", "#8fcf6a"],
+    [60, "Moderate", "#e8c547"], [80, "Poor", "#ee8a3c"], [100, "Very poor", "#e0524f"], [Infinity, "Extremely poor", "#a45bc4"]];
+
+  function weather(box: Element, items: any[]) {
+    const body = box.querySelector(".hero__body")!;
+    const [now, air, ...days] = items;
+    if (now.temp === undefined) {
+      items.forEach((i) => body.append(el("p", "", i.title)));
+      return;
+    }
+    const temp = el("div", "now");
+    temp.append(el("span", "now__icon", sky(now.code)), el("strong", "", `${Math.round(now.temp)}°`));
+    const [, label, color] = bands.find(([max]) => air.aqi <= max)!;
+    const aqi = el("div", "aqi");
+    aqi.style.setProperty("--aqi", color);
+    aqi.append(el("small", "", "Air quality"), el("strong", "", `${air.aqi} · ${label}`), el("small", "", air.note));
+    const week = el("div", "days");
+    days.forEach((d) => {
+      const tile = el("div", "day");
+      tile.append(el("small", "", new Date(`${d.day}T12:00`).toLocaleDateString("en-GB", { weekday: "short" })),
+        el("span", "", sky(d.code)), el("b", "", `${Math.round(d.hi)}° / ${Math.round(d.lo)}°`),
+        el("small", "", `💧 ${d.rain}%`));
+      week.append(tile);
+    });
+    body.append(temp, aqi, week);
+  }
+
+  function list(box: Element, items: any[]) {
+    const ol = box.querySelector("ol")!;
+    const source = (i: any) => box.getAttribute("data-feed") === "github" ? "" : (i.note ?? "").split(",")[0];
+    const rows = items.map((item) => {
+      const li = el("li");
+      const safe = /^https?:\/\//.test(item.url ?? "");
+      const a = el(safe ? "a" : "span", "", item.title);
+      if (safe) Object.assign(a, { href: item.url, target: "_blank", rel: "noopener noreferrer" });
+      li.append(a);
+      if (item.note) li.append(el("small", "", item.note));
+      li.dataset.source = source(item);
+      ol.append(li);
+      return li;
+    });
+    const sources = [...new Set(items.map(source).filter(Boolean))];
+    if (sources.length < 2) return;
+    const chips = box.querySelector(".chips")!;
+    ["All", ...sources].forEach((name, n) => {
+      const b = el("button", "", name);
+      b.setAttribute("aria-pressed", String(n === 0));
+      b.addEventListener("click", () => {
+        chips.querySelectorAll("button").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+        rows.forEach((li) => (li.hidden = name !== "All" && li.dataset.source !== name));
+        ol.scrollTop = 0;
+      });
+      chips.append(b);
+    });
+  }
+
+  document.getElementById("today")!.textContent =
+    new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+
   document.querySelectorAll<HTMLElement>("[data-feed]").forEach(async (box) => {
-    const age = box.querySelector(".dash__age")!;
+    const age = box.querySelector(".age")!;
     try {
       const res = await fetch(`${base}/${box.dataset.feed}.json`);
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
-      const when = new Date(data.updated);
-      const stale = Date.now() - when.getTime() > Number(box.dataset.maxAge) * 3600000;
-      age.textContent = `Updated ${when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}` +
+      const min = Math.max(0, Math.round((Date.now() - Date.parse(data.updated)) / 60000));
+      const stale = min > Number(box.dataset.maxAge) * 60;
+      age.textContent = `Updated ${min < 60 ? `${min} min` : `${Math.round(min / 60)} h`} ago` +
         (stale ? ", out of date" : "") + (data.ok ? "" : ", some sources failed");
       age.classList.toggle("is-stale", stale || !data.ok);
-      for (const item of data.items) {
-        const li = document.createElement("li");
-        const link = /^https?:\/\//.test(item.url ?? "");
-        const title = document.createElement(link ? "a" : "span");
-        title.textContent = item.title;
-        if (link) Object.assign(title, { href: item.url, target: "_blank", rel: "noopener noreferrer" });
-        li.append(title);
-        if (item.note) {
-          const note = document.createElement("small");
-          note.textContent = item.note;
-          li.append(note);
-        }
-        box.querySelector("ul")!.append(li);
-      }
+      (box.dataset.feed === "env" ? weather : list)(box, data.items);
     } catch {
-      age.textContent = "No data yet. Run this agent in GitHub Actions, then reload.";
+      age.textContent = "Couldn’t load this section. Try reloading.";
     }
   });
 </script>
 
 <style is:global>
-  .dash { max-width: var(--max-w); margin: 0 auto; padding: 120px 24px 80px; }
-  .dash h1 { font-size: 52px; margin-bottom: 40px; }
-  .dash__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 48px; align-items: start; }
-  .dash section { border-top: 1px solid var(--color-border); padding-top: 20px; min-width: 0; overflow-wrap: anywhere; }
-  .dash h2 { font-size: 30px; }
-  .dash__age { color: var(--color-muted); font-size: 15px; margin-bottom: 16px; }
-  .dash__age.is-stale { color: var(--color-accent); }
-  .dash ul { list-style: none; }
-  .dash li { margin-bottom: 14px; line-height: 1.4; }
-  .dash li a:hover { color: var(--color-accent); }
-  .dash li small { display: block; color: var(--color-muted); font-size: 15px; }
+  .dash { max-width: 1200px; margin: 0 auto; padding: 110px 20px 72px; }
+  .dash__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 24px; }
+  .dash h1 { font-size: 44px; }
+  .dash__head p, .dash small, .dash .age { color: var(--color-muted); font-size: 14px; }
+  .dash .age.is-stale { color: var(--color-accent); }
+  .hero, .card { border: 1px solid var(--color-border); border-radius: 16px; padding: 22px; background: rgba(127,127,127,.06); min-width: 0; }
+  .hero { margin-bottom: 20px; }
+  .hero__body { display: flex; flex-wrap: wrap; gap: 28px; align-items: center; margin-bottom: 10px; }
+  .now { display: flex; align-items: center; gap: 12px; font-size: 64px; line-height: 1; }
+  .now__icon { font-size: 52px; }
+  .aqi { display: flex; flex-direction: column; border-left: 4px solid var(--aqi); padding-left: 14px; }
+  .aqi strong { color: var(--aqi); font-size: 24px; }
+  .days { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1 1 320px; text-align: center; }
+  .day { display: flex; flex-direction: column; gap: 4px; padding: 10px 4px; border-radius: 10px; border: 1px solid var(--color-border); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+  .card h2 { font-size: 24px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .chips button { font: inherit; font-size: 13px; color: inherit; background: none; border: 1px solid var(--color-border); border-radius: 99px; padding: 3px 12px; cursor: pointer; }
+  .chips button[aria-pressed="true"] { border-color: var(--color-accent); color: var(--color-accent); }
+  .card ol { list-style: none; padding: 0; max-height: 560px; overflow-y: auto; overflow-wrap: anywhere; }
+  .card li { padding: 11px 4px; border-top: 1px solid var(--color-border); line-height: 1.35; }
+  .card li a:hover { color: var(--color-accent); }
+  .card li small { display: block; margin-top: 3px; }
 </style>
