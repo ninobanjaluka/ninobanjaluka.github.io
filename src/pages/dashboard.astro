@@ -1,0 +1,70 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const sections = [
+  ["env", "Weather and air in Banja Luka", 3],
+  ["news", "News", 8],
+  ["tech", "Tech reading", 3],
+  ["github", "Trending on GitHub", 30],
+] as const;
+---
+<BaseLayout title="Dashboard" description="Weather, air quality, news and tech reading.">
+  <div class="dash">
+    <h1>Dashboard</h1>
+    <div class="dash__grid">
+      {sections.map(([id, title, maxAge]) => (
+        <section data-feed={id} data-max-age={maxAge}>
+          <h2>{title}</h2>
+          <p class="dash__age" aria-live="polite">Loading</p>
+          <ul></ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const base = "https://raw.githubusercontent.com/ninobanjaluka/dashboard-data/main/data";
+  document.querySelectorAll<HTMLElement>("[data-feed]").forEach(async (box) => {
+    const age = box.querySelector(".dash__age")!;
+    try {
+      const res = await fetch(`${base}/${box.dataset.feed}.json`);
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      const when = new Date(data.updated);
+      const stale = Date.now() - when.getTime() > Number(box.dataset.maxAge) * 3600000;
+      age.textContent = `Updated ${when.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}` +
+        (stale ? ", out of date" : "") + (data.ok ? "" : ", some sources failed");
+      age.classList.toggle("is-stale", stale || !data.ok);
+      for (const item of data.items) {
+        const li = document.createElement("li");
+        const link = /^https?:\/\//.test(item.url ?? "");
+        const title = document.createElement(link ? "a" : "span");
+        title.textContent = item.title;
+        if (link) Object.assign(title, { href: item.url, target: "_blank", rel: "noopener noreferrer" });
+        li.append(title);
+        if (item.note) {
+          const note = document.createElement("small");
+          note.textContent = item.note;
+          li.append(note);
+        }
+        box.querySelector("ul")!.append(li);
+      }
+    } catch {
+      age.textContent = "No data yet. Run this agent in GitHub Actions, then reload.";
+    }
+  });
+</script>
+
+<style is:global>
+  .dash { max-width: var(--max-w); margin: 0 auto; padding: 120px 24px 80px; }
+  .dash h1 { font-size: 52px; margin-bottom: 40px; }
+  .dash__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 48px; align-items: start; }
+  .dash section { border-top: 1px solid var(--color-border); padding-top: 20px; min-width: 0; overflow-wrap: anywhere; }
+  .dash h2 { font-size: 30px; }
+  .dash__age { color: var(--color-muted); font-size: 15px; margin-bottom: 16px; }
+  .dash__age.is-stale { color: var(--color-accent); }
+  .dash ul { list-style: none; }
+  .dash li { margin-bottom: 14px; line-height: 1.4; }
+  .dash li a:hover { color: var(--color-accent); }
+  .dash li small { display: block; color: var(--color-muted); font-size: 15px; }
+</style>
