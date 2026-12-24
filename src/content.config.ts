@@ -10,6 +10,7 @@ const baseSchema = z.object({
   draft: z.boolean().optional().default(false),
   pinned: z.boolean().optional().default(false),
   coverImage: z.string().optional(),
+  updated: z.coerce.date().optional(),
 });
 
 const photography = defineCollection({
@@ -17,7 +18,6 @@ const photography = defineCollection({
   schema: baseSchema.extend({
     camera: z.string().optional(),
     location: z.string().optional(),
-    coverImage: z.string().optional(),
   }),
 });
 

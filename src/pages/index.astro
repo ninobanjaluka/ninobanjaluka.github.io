@@ -4,6 +4,12 @@ import PostCard from "../components/PostCard.astro";
 import LanguageToggle from "../components/LanguageToggle.astro";
 import { getCollection } from "astro:content";
 import { filterSrCompanions } from "../utils/posts";
+import { getImage } from "astro:assets";
+import heroBg from "../assets/images/hero-bg.jpg";
+
+const heroBgUrl = (
+    await getImage({ src: heroBg, width: 1920, quality: 82, format: "webp" })
+).src;
 
 const allPosts = [
     ...filterSrCompanions(
@@ -56,8 +62,12 @@ const homepageLd = [
 ---
 
 <BaseLayout jsonLd={homepageLd}>
+    <link slot="head" rel="preload" as="image" href={heroBgUrl} />
     <section class="hero">
-        <div class="hero__bg"></div>
+        <div
+            class="hero__bg"
+            style={`background-image: linear-gradient(rgba(10, 10, 10, 0.55), rgba(10, 10, 10, 0.65)), url(${heroBgUrl});`}
+        ></div>
         <div class="hero__content">
             <div class="hero__label-row">
                 <div class="section-label">Banja Luka, RS/Bih</div>
@@ -71,7 +81,7 @@ const homepageLd = [
                 >
                 &amp; <em>Art</em>.<br />
             </h1>
-            <h1 class="hero__title" data-lang="sr" style="display:none">
+            <h1 class="hero__title" data-lang="sr" lang="sr" style="display:none">
                 Fotografija,<br />
                 <span
                     style="font-family: 'IBM Plex Mono', var(--font-mono); color: var(--color-code); font-style: normal; font-size: 0.8em; font-weight: 400;"
@@ -84,7 +94,7 @@ const homepageLd = [
                 love to steal moments from time, occasionally make art and I occasionally put
                 snippets of my life into blog posts since 2011. Enjoy the ride.
             </p>
-            <p class="hero__sub" data-lang="sr" style="display:none">
+            <p class="hero__sub" data-lang="sr" lang="sr" style="display:none">
                 Ja sam Nino iz Banjaluke i pojma nemam šta je dosada. Volim da
                 kradem momente od zaborava, ponekad se bavim programiranjem i
                 umjetnošću i kad me ne mrzi stavljam to sve u blog još od 2011. Uživajte.
@@ -137,6 +147,7 @@ const homepageLd = [
 
         if (srBlocks.length === 0) {
             document.documentElement.removeAttribute("data-lang-pref");
+            document.documentElement.lang = "en";
             enBlocks.forEach((el) => (el.style.display = ""));
             return;
         }
@@ -154,6 +165,7 @@ const homepageLd = [
             srBlocks.forEach((el) => (el.style.display = ""));
             if (enLabel) enLabel.style.display = "none";
             if (srLabel) srLabel.style.display = "";
+            document.documentElement.lang = "sr";
         }
 
         toggle.addEventListener("click", () => {
@@ -167,6 +179,7 @@ const homepageLd = [
             if (enLabel) enLabel.style.display = showingEn ? "none" : "";
             if (srLabel) srLabel.style.display = showingEn ? "" : "none";
             localStorage.setItem("post-lang", showingEn ? "sr" : "en");
+            document.documentElement.lang = showingEn ? "sr" : "en";
             if (showingEn) {
                 document.documentElement.setAttribute("data-lang-pref", "sr");
             } else {

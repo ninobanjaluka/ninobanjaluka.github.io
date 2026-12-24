@@ -1,5 +1,9 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getImage } from "astro:assets";
+import ninoImg from "../../assets/images/nino.jpg";
+
+const aboutImg = await getImage({ src: ninoImg, width: 900, quality: 85, format: "webp" });
 
 const aboutLd = [
     {
@@ -11,7 +15,7 @@ const aboutLd = [
 ---
 
 <BaseLayout
-    title="About nino"
+    title="About — ninobanjaluka"
     description="Photographer, developer, artist from Banja Luka."
     jsonLd={aboutLd}
 >
@@ -26,7 +30,7 @@ const aboutLd = [
 
         <div class="about">
             <div class="about__photo">
-                <img src="/nino.jpg" alt="Nino Katić" class="about__img" />
+                <img src={aboutImg.src} alt="Nino Katić" class="about__img" width="900" height="792" loading="eager" />
             </div>
 
             <div class="about__body">

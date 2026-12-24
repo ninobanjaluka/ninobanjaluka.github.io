@@ -1,10 +1,13 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
 import LanguageToggle from "../components/LanguageToggle.astro";
+import { getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
 
 interface Props {
     title: string;
     date: Date;
+    updated?: Date;
     excerpt: string;
     section: "photography" | "code" | "life" | "art";
     tags?: string[];
@@ -23,6 +26,7 @@ interface Props {
 const {
     title,
     date,
+    updated,
     excerpt,
     section,
     tags,
@@ -69,6 +73,48 @@ const isoDate = date.toISOString();
 const postImage = coverImage || "/nino.jpg";
 const fullImageURL = new URL(postImage, Astro.site).href;
 
+const coverModules = import.meta.glob<{ default: ImageMetadata }>(
+    "../assets/covers/*.{jpg,jpeg,png,webp}",
+    { eager: true },
+);
+const coverFileName = coverImage?.split("/").pop();
+const coverKey = coverFileName
+    ? Object.keys(coverModules).find((k) => k.endsWith(`/${coverFileName}`))
+    : undefined;
+const coverMeta = coverKey ? coverModules[coverKey].default : undefined;
+
+let coverSrc = coverImage;
+let coverSrcset: string | undefined;
+if (coverMeta) {
+    const widths = [640, 1200, 1600, 2400].filter((w) => w < coverMeta.width);
+    widths.push(coverMeta.width);
+    const variants = await Promise.all(
+        widths.map(async (w) => ({
+            w,
+            src: (
+                await getImage({
+                    src: coverMeta,
+                    width: w,
+                    format: "webp",
+                    quality: 86,
+                })
+            ).src,
+        })),
+    );
+    coverSrcset = variants.map((v) => `${v.src} ${v.w}w`).join(", ");
+    // Full-resolution master for the lightbox; only fetched when a photo is opened.
+    coverSrc = (
+        await getImage({
+            src: coverMeta,
+            width: coverMeta.width,
+            format: "webp",
+            quality: 92,
+        })
+    ).src;
+}
+const ogWidth = coverMeta?.width ?? 3018;
+const ogHeight = coverMeta?.height ?? 2656;
+
 const blogPostingLd = [
     {
         "@type": "WebPage",
@@ -91,15 +137,15 @@ const blogPostingLd = [
         "keywords": tags?.join(", "),
         "inLanguage": "en",
         "datePublished": isoDate,
-        "dateModified": isoDate,
+        "dateModified": (updated ?? date).toISOString(),
         "author": { "@id": `${siteBase}/#person` },
         "publisher": { "@id": `${siteBase}/#person` },
         "image": {
             "@type": "ImageObject",
             "@id": `${postUrl}#primaryimage`,
             "url": fullImageURL,
-            "width": 1200,
-            "height": 630
+            "width": ogWidth,
+            "height": ogHeight
         }
     },
     {
@@ -125,10 +171,17 @@ const blogPostingLd = [
     {coverImage && (
         <div class="post__hero">
             <img
-                src={coverImage}
+                src={coverSrc}
+                srcset={coverSrcset}
+                sizes="100vw"
                 alt={title}
                 class="post__hero-img"
                 data-lightbox="true"
+                width={ogWidth}
+                height={ogHeight}
+                loading="eager"
+                fetchpriority="high"
+                decoding="async"
             />
         </div>
     )}
@@ -145,11 +198,11 @@ const blogPostingLd = [
 
             <h1 class="post__title" data-lang="en">{title}</h1>
             {hasSr && srTitle && (
-                <h1 class="post__title" data-lang="sr" style="display:none">{srTitle}</h1>
+                <h1 class="post__title" data-lang="sr" lang="sr" style="display:none">{srTitle}</h1>
             )}
             <p class="post__excerpt" data-lang="en">{excerpt}</p>
             {hasSr && srExcerpt && (
-                <p class="post__excerpt" data-lang="sr" style="display:none">{srExcerpt}</p>
+                <p class="post__excerpt" data-lang="sr" lang="sr" style="display:none">{srExcerpt}</p>
             )}
 
             {
@@ -219,7 +272,7 @@ const blogPostingLd = [
             <slot />
         </div>
         {hasSr && (
-            <div class="prose" data-lang="sr" style="display:none">
+            <div class="prose" data-lang="sr" lang="sr" style="display:none">
                 <SrContent />
             </div>
         )}
@@ -237,7 +290,7 @@ const blogPostingLd = [
         }
     </article>
 
-    <div class="lightbox" data-lightbox-overlay hidden>
+    <div class="lightbox" data-lightbox-overlay hidden role="dialog" aria-modal="true" aria-label="Image viewer">
         <button class="lightbox__close" data-lightbox-close aria-label="Close">✕</button>
         <img class="lightbox__img" data-lightbox-img alt="" />
     </div>
@@ -251,6 +304,7 @@ const blogPostingLd = [
         // No Serbian content on this page: ignore saved preference so English stays visible.
         if (srBlocks.length === 0) {
             document.documentElement.removeAttribute('data-lang-pref');
+            document.documentElement.lang = 'en';
             enBlocks.forEach((el) => (el.style.display = ''));
             return;
         }
@@ -267,6 +321,7 @@ const blogPostingLd = [
             srBlocks.forEach((el) => (el.style.display = ''));
             if (enLabel) enLabel.style.display = 'none';
             if (srLabel) srLabel.style.display = '';
+            document.documentElement.lang = 'sr';
         }
 
         toggle.addEventListener('click', () => {
@@ -276,6 +331,7 @@ const blogPostingLd = [
             if (enLabel) enLabel.style.display = showingEn ? 'none' : '';
             if (srLabel) srLabel.style.display = showingEn ? '' : 'none';
             localStorage.setItem('post-lang', showingEn ? 'sr' : 'en');
+            document.documentElement.lang = showingEn ? 'sr' : 'en';
             if (showingEn) {
                 document.documentElement.setAttribute('data-lang-pref', 'sr');
             } else {
@@ -294,17 +350,22 @@ const blogPostingLd = [
         );
         if (candidates.length === 0) return;
 
+        let lastFocus: HTMLElement | null = null;
+
         function centerScroll() {
             const overflowX = overlayImg!.scrollWidth - overlay!.clientWidth;
             if (overflowX > 0) overlay!.scrollLeft = overflowX / 2;
         }
 
         function openLightbox(img: HTMLImageElement) {
-            overlayImg!.src = img.currentSrc || img.src;
+            lastFocus = img;
+            // `src` holds the full-resolution rendition; `srcset` is only for inline sizes.
+            overlayImg!.src = img.getAttribute('src') || img.currentSrc || img.src;
             overlayImg!.alt = img.alt || '';
             overlay!.hidden = false;
             overlay!.scrollLeft = 0;
             document.body.style.overflow = 'hidden';
+            closeBtn!.focus();
             if (overlayImg!.complete) {
                 centerScroll();
             } else {
@@ -316,11 +377,20 @@ const blogPostingLd = [
             overlay!.hidden = true;
             overlayImg!.src = '';
             document.body.style.overflow = '';
+            lastFocus?.focus();
+            lastFocus = null;
         }
 
         candidates.forEach((img) => {
             img.style.cursor = 'zoom-in';
+            img.setAttribute('tabindex', '0');
             img.addEventListener('click', () => openLightbox(img));
+            img.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openLightbox(img);
+                }
+            });
         });
 
         closeBtn.addEventListener('click', closeLightbox);
@@ -350,6 +420,11 @@ const blogPostingLd = [
         object-fit: cover;
         object-position: center;
         display: block;
+    }
+    .post__hero-img:focus-visible,
+    .prose :global(img:focus-visible) {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
     }
     .post {
         max-width: var(--max-w-text);

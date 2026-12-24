@@ -15,14 +15,14 @@ import photo3 from '../../assets/blog/borik.jpg'
 
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 40px 0;">
   <div>
-    <Image 
+    <Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(50vw - 20px), 340px" quality={90}
       src={photo1} 
       alt="Klupa u hladovini" 
       style="width: 100%; height: auto; border-radius: 8px; display: block;"
     />
   </div>
   <div>
-    <Image 
+    <Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(50vw - 20px), 340px" quality={90}
       src={photo2} 
       alt="Prozor" 
       style="width: 100%; height: auto; border-radius: 8px; display: block;"
@@ -30,4 +30,5 @@ import photo3 from '../../assets/blog/borik.jpg'
   </div>
 </div>
 Don't get me wrong, I love the sun and summer days, walking around half-ass naked, but these recent years are brutal. Be careful out there, don't forget to rehydrate.
-<Image src={photo3} alt="Borik" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo3} alt="Borik" />

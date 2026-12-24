@@ -29,6 +29,7 @@ const nav = [
 const currentPath = Astro.url.pathname;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).href;
 const fullImageURL = new URL(image, Astro.site).href;
+const siteImageURL = new URL("/nino.jpg", Astro.site).href;
 const siteHref = Astro.site.href.replace(/\/$/, "");
 
 const baseGraph = [
@@ -44,7 +45,7 @@ const baseGraph = [
     image: {
       "@type": "ImageObject",
       "@id": `${siteHref}/#website-image`,
-      url: fullImageURL,
+      url: siteImageURL,
       width: 3018,
       height: 2656,
       caption: "Nino Kati\u0107",
@@ -62,7 +63,7 @@ const baseGraph = [
     image: {
       "@type": "ImageObject",
       "@id": `${siteHref}/#person-image`,
-      url: fullImageURL,
+      url: siteImageURL,
       width: 3018,
       height: 2656,
       caption: "Nino Kati\u0107",
@@ -94,11 +95,6 @@ const fullGraph = [...baseGraph, ...jsonLd];
 
         <!-- Canonical Link -->
         <link rel="canonical" href={canonicalURL} />
-
-        <!-- Hreflang (both languages, same URL) -->
-        <link rel="alternate" hreflang="en" href={canonicalURL} />
-        <link rel="alternate" hreflang="sr" href={canonicalURL} />
-        <link rel="alternate" hreflang="x-default" href={canonicalURL} />
 
         <!-- Open Graph -->
         <meta property="og:type" content={type} />

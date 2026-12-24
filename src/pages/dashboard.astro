@@ -2,7 +2,8 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 const lists = [["news", "News", 8], ["tech", "Tech reading", 3], ["github", "Trending on GitHub", 30]] as const;
 ---
-<BaseLayout title="Dashboard" description="Weather, air quality, news and tech reading.">
+<BaseLayout title="Dashboard — ninobanjaluka" description="Weather, air quality, news and tech reading.">
+  <meta slot="head" name="robots" content="noindex" />
   <div class="dash">
     <header class="dash__head">
       <h1>Dashboard</h1>

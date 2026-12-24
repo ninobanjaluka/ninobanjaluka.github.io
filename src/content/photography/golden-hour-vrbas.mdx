@@ -10,7 +10,8 @@ import { Image } from 'astro:assets';
 import photo1 from '../../assets/blog/Vrbas_Golden_Hour.jpg'; 
 import photo2 from '../../assets/blog/venecija-sanset.jpg'; 
 
-<Image src={photo2} alt="Venecija Sanset" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo2} alt="Venecija Sanset" />
 
 I set an alarm for 18:40. Not because I'm disciplined, but because I checked the weather in the morning and the forecast said partly cloudy, which is photographer language for *get out of bed*.
 
@@ -24,7 +25,8 @@ I switched my shutter back and forth and shot it wide open at the end. The strip
 
 I took eleven frames. One is good. This is how it usually goes.
 
-<Image src={photo1} alt="Vrbas river at sunset" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo1} alt="Vrbas river at sunset" />
 
 ## On returning to the same place
 

@@ -10,7 +10,8 @@ import { Image } from 'astro:assets';
 import photo1 from '../../assets/blog/cat-on-hood2.jpg'
 import photo2 from '../../assets/blog/vrbas-rebrovac.jpg'
 
-<Image src={photo1} alt="Cat On Hood" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo1} alt="Cat On Hood" />
 
 There's a particular quality to the files that come out of this particular full-frame sensor, more than a decade old, that I haven't been able to replicate with anything newer in the same price range. The dynamic range isn't record-breaking. The autofocus is, by 2026 standards, laughably slow. And the body weighs enough that Charlie notices when I pick it up and my spine surgery hardware's outline pops out from the skin on my back. He stares at me for a few moments, like saying "I'm so sorry, buddy, I got you" and starts hoping for a walk.
 
@@ -22,7 +23,8 @@ In simple words, for me, it means that National Geographic cover quality, "As Ca
 
 I shoot RAW, so none of that applies technically. But when I pull the files into Lightroom, they seem to *want* a certain kind of edit. Slightly underexposed. Warm shadows. Restrained contrast. They push back when you try to make them look like a Sony or a Fuji.
 
-<Image src={photo2} alt="Vrbas from Rebrovac" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo2} alt="Vrbas from Rebrovac" />
 
 ## The autofocus problem
 

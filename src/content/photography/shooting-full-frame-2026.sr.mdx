@@ -10,7 +10,8 @@ import { Image } from 'astro:assets';
 import photo1 from '../../assets/blog/cat-on-hood2.jpg'
 import photo2 from '../../assets/blog/vrbas-rebrovac.jpg'
 
-<Image src={photo1} alt="Mačka na haubi" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo1} alt="Mačka na haubi" />
 
 Postoji posebna vrsta kvaliteta u fajlovima koji izlaze iz ovog full-frame senzora, starog više od deceniju, koju nisam uspeo da reprodukujem ni sa čim novijim u istom cenovnom rangu. Dinamički opseg nije rekordan. Autofokus je, po standardima 2026. godine, smešno spor. A telo je dovoljno teško da Čarli primeti kad ga podignem i kad kroz kožu na leđima izbije kontura metalne konstrukcije od operacije kičme. Zuri u mene par trenutaka, kao da govori "žao mi je, druže, tu sam za tebe" i onda počne da se nada šetnji.
 
@@ -22,7 +23,8 @@ Jednostavno rečeno, za mene to znači kvalitet naslovnice National Geographica,
 
 Ja snimam u RAW-u, tako da tehnički ništa od ovoga ne bi trebalo da važi. Ali kad fajlove ubacim u Lightroom, čini se da oni *žele* određenu vrstu obrade. Blago potksponiranje. Tople senke. Suzdržan kontrast. Odupiru se kad pokušaš da ih učiniš da izgledaju kao Sony ili Fuji.
 
-<Image src={photo2} alt="Vrbas sa Rebrovca" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo2} alt="Vrbas sa Rebrovca" />
 
 ## Problem sa autofokusom
 

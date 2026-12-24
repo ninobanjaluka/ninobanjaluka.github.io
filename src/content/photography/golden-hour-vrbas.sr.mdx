@@ -10,7 +10,8 @@ import { Image } from 'astro:assets';
 import photo1 from '../../assets/blog/Vrbas_Golden_Hour.jpg'; 
 import photo2 from '../../assets/blog/venecija-sanset.jpg'; 
 
-<Image src={photo2} alt="Venecija Sanset" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo2} alt="Venecija Sanset" />
 
 Navio sam alarm za 18:40. Ne zato što sam disciplinovan, već zato što sam ujutru provjerio vrijeme i prognoza je rekla djelimično oblačno, što je na jeziku fotografa šifra za *ustani iz kreveta*.
 
@@ -24,7 +25,8 @@ Prebacivao sam podešavanja zatvarača tamo-amo i na kraju snimio sa potpuno otv
 
 Snimio sam jedanaest kadrova. Jedan je dobar. To je uobičajeni prosjek.
 
-<Image src={photo1} alt="Reka Vrbas za vreme zalaska sunca" />
+<Image widths={[400, 800, 1200, 1600]} sizes="(max-width: 640px) calc(100vw - 40px), 680px" quality={90}
+      src={photo1} alt="Reka Vrbas za vreme zalaska sunca" />
 
 ## O vraćanju na isto mjesto
 

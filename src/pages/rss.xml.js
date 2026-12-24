@@ -20,6 +20,7 @@ export async function GET(context) {
     title: "nino — photography, code, art & life",
     description: "Photography, coding adventures, art and life in Banja Luka.",
     site: context.site,
+    customData: "<language>en</language>",
     items: allPosts.map((post) => ({
       title: post.data.title,
       pubDate: post.data.date,
